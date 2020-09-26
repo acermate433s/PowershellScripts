@@ -3,14 +3,27 @@ function Invoke-StabilizeVideo {
     param(
         [Parameter(Mandatory=$true)] [string] $Source,
         [string] $Destination = "",
+        [string] $TransformFile = "",
+        [int] $Threads = 4,
+        [switch] $SkipTransform,
         [int] $StepSize = 32,
         [int] $Shakiness = 10,
-        [int] $Accuracy = 15
+        [int] $Accuracy = 15,
+        [switch] $UseCuda,
+        [int] $CudaLookAhead = 20,
+        [switch] $CudaUseTemporalAq
     )
 
-    
-    $TransformFile = "$([Path]::GetFileNameWithoutExtension($Source)).trf"
-    ffmpeg -y -i $Source -vf vidstabdetect=stepsize=$($StepSize):shakiness=$($Shakiness):accuracy=$($Accuracy):result=$TransformFile -f null -
+    if ([String]::IsNullOrEmpty($TransformFile)) {
+        $TransformFile = "$([Path]::GetFileNameWithoutExtension($Source)).trf"
+    }
+    if (-not $SkipTransform) {
+        ffmpeg -y `
+            -i $Source `
+            -vf vidstabdetect=stepsize=$($StepSize):shakiness=$($Shakiness):accuracy=$($Accuracy):result=$TransformFile `
+            -f null `
+            -
+    }
 
     if (Test-Path $TransformFile) {
         $SourceExtension = [Path]::GetExtension($Source)
@@ -20,9 +33,37 @@ function Invoke-StabilizeVideo {
         if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
             $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
         }
-        ffmpeg -y -threads 4 -i $Source -vf vidstabtransform=input=$($TransformFile):zoom=0:smoothing=10,unsharp=5:5:0.8:3:3:0.4 -vcodec libx264 -tune film -acodec copy -preset slow $Destination
 
-        Remove-Item $TransformFile
+        if (-not $UseCuda) {
+            ffmpeg -y `
+                -threads $Threads `
+                -i $Source `
+                -vf vidstabtransform=input=$($TransformFile):zoom=0:smoothing=10,unsharp=5:5:0.8:3:3:0.4 `
+                -vcodec libx264 `
+                -tune grain `
+                -acodec copy `
+                -preset slow `
+                $Destination
+        } else {
+            ffmpeg -y `
+                -vsync 0 `
+                -hwaccel cuda `
+                -hwaccel_output_format h264_nvenc `
+                -threads $Threads `
+                -i $Source `
+                -c:a copy `
+                -c:v h264_nvenc `
+                -vf vidstabtransform=input=$($TransformFile):zoom=0:smoothing=10,unsharp=5:5:0.8:3:3:0.4 `
+                -preset slow `
+                -profile:v high `
+                -rc-lookahead $CudaLookAhead `
+                -temporal_aq $($CudaUseTemporalAq ? 1 : 0) `
+                $Destination
+        }
+
+        if(-not $SkipTransform) {
+            Remove-Item $TransformFile
+        }
     }
 }
 
