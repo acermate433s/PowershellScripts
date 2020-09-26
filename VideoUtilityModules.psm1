@@ -1,4 +1,4 @@
-function Invoke-Stabilize {
+function Invoke-StabilizeVideo {
     param(
         [Parameter(Mandatory=$true)] [string] $Source,
         [string] $Destination = "",
@@ -8,21 +8,23 @@ function Invoke-Stabilize {
     )
 
     $TransformFile = "$([System.IO.Path]::GetFileNameWithoutExtension($Source)).trf"
-    ffmpeg -i $Source -vf vidstabdetect=stepsize=$($StepSize):shakiness=$($Shakiness):accuracy=$($Accuracy):result=$TransformFile -f null -
+    ffmpeg -y -i $Source -vf vidstabdetect=stepsize=$($StepSize):shakiness=$($Shakiness):accuracy=$($Accuracy):result=$TransformFile -f null -
 
-    $SourceExtension = [System.IO.Path]::GetExtension($Source)
-    if ([String]::IsNullOrEmpty($Destination)) {
-        $Destination = "$([System.IO.Path]::GetFileNameWithoutExtension($Source))_stabilized$($SourceExtension)"
-    }
-    if ([String]::IsNullOrEmpty([System.IO.Path]::GetExtension($Destination))) {
-        $Destination = [System.IO.Path]::ChangeExtension($Destination, $SourceExtension)
-    }
-    ffmpeg -threads 4 -i $Source -vf vidstabtransform=input=$($TransformFile):zoom=0:smoothing=10,unsharp=5:5:0.8:3:3:0.4 -vcodec libx264 -tune film -acodec copy -preset slow $Destination
+    if (Test-Path $TransformFile) {
+        $SourceExtension = [System.IO.Path]::GetExtension($Source)
+        if ([String]::IsNullOrEmpty($Destination)) {
+            $Destination = "$([System.IO.Path]::GetFileNameWithoutExtension($Source))_stabilized$($SourceExtension)"
+        }
+        if ([String]::IsNullOrEmpty([System.IO.Path]::GetExtension($Destination))) {
+            $Destination = [System.IO.Path]::ChangeExtension($Destination, $SourceExtension)
+        }
+        ffmpeg -y -threads 4 -i $Source -vf vidstabtransform=input=$($TransformFile):zoom=0:smoothing=10,unsharp=5:5:0.8:3:3:0.4 -vcodec libx264 -tune film -acodec copy -preset slow $Destination
 
-    Remove-Item $TransformFile
+        Remove-Item $TransformFile
+    }
 }
 
-function Invoke-Scale {
+function Invoke-ScaleVideo {
     param (
         [Parameter(Mandatory=$true)] [string] $Source,
         [string] $Destination = "",
@@ -38,8 +40,8 @@ function Invoke-Scale {
         $Destination = [System.IO.Path]::ChangeExtension($Destination, $SourceExtension)
     }
 
-    ffmpeg -y -threads 4 -i $Source -vf scale=$($Scale):-1 -vcodec libx265 -acodec copy -preset slow -crf $ConstantRateFactor $Destination
+    ffmpeg -y -threads 4 -i $Source -vf scale=-2:$($Scale) -vcodec libx265 -preset slow -crf $ConstantRateFactor $Destination
 }
 
-Export-ModuleMember Invoke-Stabilize 
-Export-ModuleMember Invoke-Scale
+Export-ModuleMember Invoke-StabilizeVideo
+Export-ModuleMember Invoke-ScaleVideo
