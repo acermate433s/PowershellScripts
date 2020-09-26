@@ -4,6 +4,7 @@ function Invoke-StabilizeVideo {
         [Parameter(Mandatory=$true)] [string] $Source,
         [string] $Destination = "",
         [string] $TransformFile = "",
+        [int] $Scale = 0,
         [int] $Threads = 4,
         [switch] $SkipTransform,
         [int] $StepSize = 32,
@@ -38,7 +39,7 @@ function Invoke-StabilizeVideo {
             ffmpeg -y `
                 -threads $Threads `
                 -i $Source `
-                -vf vidstabtransform=input=$($TransformFile):zoom=0:smoothing=10,unsharp=5:5:0.8:3:3:0.4 `
+                -vf "vidstabtransform=input=$($TransformFile):zoom=0:smoothing=10,unsharp=5:5:0.8:3:3:0.4,scale=-1:$($Scale -eq 0 ? -1 : $Scale)" `
                 -vcodec libx264 `
                 -tune grain `
                 -acodec copy `
@@ -53,7 +54,7 @@ function Invoke-StabilizeVideo {
                 -i $Source `
                 -c:a copy `
                 -c:v h264_nvenc `
-                -vf vidstabtransform=input=$($TransformFile):zoom=0:smoothing=10,unsharp=5:5:0.8:3:3:0.4 `
+                -vf "vidstabtransform=input=$($TransformFile):zoom=0:smoothing=10,unsharp=5:5:0.8:3:3:0.4,scale=-1:$($Scale -eq 0 ? -1 : $Scale)" `
                 -preset slow `
                 -profile:v high `
                 -rc-lookahead $CudaLookAhead `
