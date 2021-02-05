@@ -10,6 +10,8 @@ function Set-DnsToPiHole {
             Set-DnsClientServerAddress -InterfaceAlias $_.InterfaceAlias -ServerAddresses $Dnses
         }
 
+    Set-DnsClientGlobalSetting -SuffixSearchList @("")
+
     Clear-DnsClientCache
 }
 
@@ -17,7 +19,7 @@ function Set-LocalNetworkRoutes {
     param (
         [Int32] $UpTo = 64
     )
-    (2..64) | ForEach-Object { route add 192.168.1.$_ 192.168.1.1 }
+    (2..$UpTo) | ForEach-Object { route add 192.168.1.$_ 192.168.1.1 }
 }
 
 Export-ModuleMember Set-DnsToPiHole
