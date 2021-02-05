@@ -19,7 +19,9 @@ function Set-LocalNetworkRoutes {
     param (
         [Int32] $UpTo = 64
     )
-    (2..$UpTo) | ForEach-Object { route add 192.168.1.$_ 192.168.1.1 }
+    (2..$UpTo) | ForEach-Object { 
+        New-NetRoute 192.168.1.$_/32 -AddressFamily IPv4 -InterfaceAlias "Ethernet" -NextHop 192.168.1.1
+    }
 }
 
 Export-ModuleMember Set-DnsToPiHole
