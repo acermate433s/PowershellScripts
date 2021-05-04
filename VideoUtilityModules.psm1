@@ -12,7 +12,9 @@ function Invoke-StabilizeVideo {
         [int] $Accuracy = 15,
         [switch] $UseCuda,
         [int] $CudaLookAhead = 20,
-        [switch] $CudaUseTemporalAq
+        [switch] $CudaUseTemporalAq,
+        [switch] $UseLibX265,
+        [int] $ConstantRateFactor = 23
     )
 
     if ([String]::IsNullOrEmpty($TransformFile)) {
@@ -40,7 +42,8 @@ function Invoke-StabilizeVideo {
                 -threads $Threads `
                 -i $Source `
                 -vf "vidstabtransform=input=$($TransformFile):zoom=0:smoothing=10,unsharp=5:5:0.8:3:3:0.4,scale=-1:$($Scale -eq 0 ? -1 : $Scale)" `
-                -vcodec libx264 `
+                -vcodec $($UseLibX265 ? "libx265" : "libx264") `
+                -crf $ConstantRateFactor `
                 -tune grain `
                 -acodec copy `
                 -preset slow `
@@ -77,7 +80,8 @@ function Invoke-ScaleVideo {
         [int] $ConstantRateFactor = 24,
         [switch] $UseCuda,
         [int] $CudaLookAhead = 20,
-        [switch] $CudaUseTemporalAq
+        [switch] $CudaUseTemporalAq,
+        [switch] $UseLibX265
     )
 
     $SourceExtension = [Path]::GetExtension($Source)
@@ -93,7 +97,7 @@ function Invoke-ScaleVideo {
             -threads 4 `
             -i $Source `
             -vf scale=-2:$($Scale) `
-            -vcodec libx264 `
+            -vcodec $($UseLibX265 ? "libx265" : "libx264") `
             -preset slow `
             -crf $ConstantRateFactor `
             $Destination
@@ -120,7 +124,9 @@ function Invoke-ColorCorrectVideo {
         [string] $Destination = "",
         [int] $Contrast = 1,
         [int] $Brightness = 0,
-        [int] $Saturation = 1
+        [int] $Saturation = 1,
+        [switch] $UseLibX265,
+        [int] $ConstantRateFactor = 23
     )
 
     $SourceExtension = [Path]::GetExtension($Source)
@@ -134,7 +140,8 @@ function Invoke-ColorCorrectVideo {
     ffmpeg -y `
         -threads 4 `
         -i $Source `
-        -vcodec libx264 `
+        -vcodec $($UseLibX265 ? "libx265" : "libx264") `
+        -crf $ConstantRateFactor `
         -preset slow `
         -vf eq=contrast=$($Contrast):brightness=$($Brightness):saturation=$($Saturation) `
         -c:a copy `
