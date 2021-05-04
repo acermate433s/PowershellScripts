@@ -29,7 +29,7 @@ function Invoke-StabilizeVideo {
     if (Test-Path $TransformFile) {
         $SourceExtension = [Path]::GetExtension($Source)
         if ([String]::IsNullOrEmpty($Destination)) {
-            $Destination = "$([Path]::GetFileNameWithoutExtension($Source))_stabilized$($SourceExtension)"
+            $Destination = "$([Path]::GetFileNameWithoutExtension($Source))_Stabilized$($SourceExtension)"
         }
         if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
             $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
@@ -55,6 +55,7 @@ function Invoke-StabilizeVideo {
                 -c:a copy `
                 -c:v h264_nvenc `
                 -vf "vidstabtransform=input=$($TransformFile):zoom=0:smoothing=10,unsharp=5:5:0.8:3:3:0.4,scale=-1:$($Scale -eq 0 ? -1 : $Scale)" `
+                -tune grain `
                 -preset slow `
                 -profile:v high `
                 -rc-lookahead $CudaLookAhead `
@@ -113,5 +114,55 @@ function Invoke-ScaleVideo {
     }
 }
 
+function Invoke-ColorCorrectVideo {
+    param (
+        [Parameter(Mandatory=$true)] [string] $Source,
+        [string] $Destination = "",
+        [int] $Contrast = 1,
+        [int] $Brightness = 0,
+        [int] $Saturation = 1
+    )
+
+    $SourceExtension = [Path]::GetExtension($Source)
+    if ([String]::IsNullOrEmpty($Destination)) {
+        $Destination = "$([Path]::GetFileNameWithoutExtension($Source))_Color$($Contrast)$($Brightness)$($Saturation)$($SourceExtension)"
+    }
+    if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
+        $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
+    }
+
+    ffmpeg -y `
+        -threads 4 `
+        -i $Source `
+        -vcodec libx264 `
+        -preset slow `
+        -vf eq=contrast=$($Contrast):brightness=$($Brightness):saturation=$($Saturation) `
+        -c:a copy `
+        $Destination
+}
+
+function Invoke-MuteVideo {
+    param (
+        [Parameter(Mandatory=$true)] [string] $Source,
+        [string] $Destination = ""
+    )
+
+    $SourceExtension = [Path]::GetExtension($Source)
+    if ([String]::IsNullOrEmpty($Destination)) {
+        $Destination = "$([Path]::GetFileNameWithoutExtension($Source))_Muted$($SourceExtension)"
+    }
+    if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
+        $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
+    }
+
+    ffmpeg -y `
+        -threads 4 `
+        -i $Source `
+        -c copy -an `
+        $Destination
+}
+
 Export-ModuleMember Invoke-StabilizeVideo
 Export-ModuleMember Invoke-ScaleVideo
+Export-ModuleMember Invoke-ColorCorrectVideo
+Export-ModuleMember Invoke-MuteVideo
