@@ -122,16 +122,17 @@ function Invoke-ColorCorrectVideo {
     param (
         [Parameter(Mandatory=$true)] [string] $Source,
         [string] $Destination = "",
-        [int] $Contrast = 1,
-        [int] $Brightness = 0,
-        [int] $Saturation = 1,
+        [ValidateRange(-1000, 1000)] [int] $Contrast = 1,
+        [ValidateRange(-1, 1)] [decimal] $Brightness = 0,
+        [ValidateRange(0, 3)] [decimal] $Saturation = 1,
+        [ValidateRange(0.1, 10)] [decimal] $Gamma = 1,
         [switch] $UseLibX265,
         [int] $ConstantRateFactor = 23
     )
 
     $SourceExtension = [Path]::GetExtension($Source)
     if ([String]::IsNullOrEmpty($Destination)) {
-        $Destination = "$([Path]::GetFileNameWithoutExtension($Source))_Color$($Contrast)$($Brightness)$($Saturation)$($SourceExtension)"
+        $Destination = "$([Path]::GetFileNameWithoutExtension($Source))_ColorCorrect$($SourceExtension)"
     }
     if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
         $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
@@ -143,7 +144,7 @@ function Invoke-ColorCorrectVideo {
         -vcodec $($UseLibX265 ? "libx265" : "libx264") `
         -crf $ConstantRateFactor `
         -preset slow `
-        -vf eq=contrast=$($Contrast):brightness=$($Brightness):saturation=$($Saturation) `
+        -vf eq=contrast=$($Contrast):brightness=$($Brightness):saturation=$($Saturation):gamma=$($Gamma) `
         -c:a copy `
         $Destination
 }
