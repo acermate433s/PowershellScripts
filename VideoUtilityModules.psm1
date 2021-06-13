@@ -182,7 +182,7 @@ function Invoke-ConvertVideoToGif {
 
     $SourceExtension = ".gif"
     if ([String]::IsNullOrEmpty($Destination)) {
-        $Destination = "$([Path]::GetFileNameWithoutExtension($Source))_Muted$($SourceExtension)"
+        $Destination = "$([Path]::GetFileNameWithoutExtension($Source))$($SourceExtension)"
     }
     if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
         $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
