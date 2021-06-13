@@ -169,7 +169,35 @@ function Invoke-MuteVideo {
         $Destination
 }
 
+function Invoke-ConvertVideoToGif {
+    param (
+        [Parameter(Mandatory=$true)] [string] $Source,
+        [string] $Destination = "",
+        [int] $Start = 0,
+        [Parameter(Mandatory=$true)] [int] $Length,
+        [int] $Fps = 15,
+        [int] $Scale = -1
+    )
+
+    $SourceExtension = ".gif"
+    if ([String]::IsNullOrEmpty($Destination)) {
+        $Destination = "$([Path]::GetFileNameWithoutExtension($Source))_Muted$($SourceExtension)"
+    }
+    if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
+        $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
+    }
+
+    ffmpeg -y `
+        -ss $Start `
+        -t $Length `
+        -i $Source `
+        -vf "fps=$Fps,scale=$($Scale):-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" `
+        -loop 0 `
+        $Destination
+}
+
 Export-ModuleMember Invoke-StabilizeVideo
 Export-ModuleMember Invoke-ScaleVideo
 Export-ModuleMember Invoke-ColorCorrectVideo
 Export-ModuleMember Invoke-MuteVideo
+Export-ModuleMember Invoke-ConvertVideoToGif
