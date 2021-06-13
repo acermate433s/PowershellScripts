@@ -1,7 +1,7 @@
 using namespace System.IO
 function Invoke-StabilizeVideo {
     param(
-        [Parameter(Mandatory=$true)] [string] $Source,
+        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = "",
         [string] $TransformFile = "",
         [int] $Scale = 0,
@@ -15,7 +15,7 @@ function Invoke-StabilizeVideo {
         [switch] $CudaUseTemporalAq,
         [switch] $UseLibX265,
         [int] $ConstantRateFactor = 23
-    )
+    )[string]
 
     if ([String]::IsNullOrEmpty($TransformFile)) {
         $TransformFile = "$([Path]::GetFileNameWithoutExtension($Source)).trf"
@@ -36,6 +36,7 @@ function Invoke-StabilizeVideo {
         if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
             $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
         }
+        $Destination = [Path]::Combine([Path]::GetDirectoryName($Source), $Destination)
 
         if (-not $UseCuda) {
             ffmpeg -y `
@@ -70,11 +71,13 @@ function Invoke-StabilizeVideo {
             Remove-Item $TransformFile
         }
     }
+
+    Return $Destination
 }
 
 function Invoke-ScaleVideo {
     param (
-        [Parameter(Mandatory=$true)] [string] $Source,
+        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = "",
         [int] $Scale = 720,
         [int] $ConstantRateFactor = 24,
@@ -82,7 +85,7 @@ function Invoke-ScaleVideo {
         [int] $CudaLookAhead = 20,
         [switch] $CudaUseTemporalAq,
         [switch] $UseLibX265
-    )
+    )[string]
 
     $SourceExtension = [Path]::GetExtension($Source)
     if ([String]::IsNullOrEmpty($Destination)) {
@@ -91,6 +94,7 @@ function Invoke-ScaleVideo {
     if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
         $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
     }
+    $Destination = [Path]::Combine([Path]::GetDirectoryName($Source), $Destination)
 
     if (-not $UseCuda) {
         ffmpeg -y `
@@ -116,11 +120,13 @@ function Invoke-ScaleVideo {
             -temporal_aq $($CudaUseTemporalAq ? 1 : 0) `
             $Destination
     }
+
+    Return $Destination
 }
 
 function Invoke-ColorCorrectVideo {
     param (
-        [Parameter(Mandatory=$true)] [string] $Source,
+        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = "",
         [ValidateRange(-1000, 1000)] [int] $Contrast = 1,
         [ValidateRange(-1, 1)] [decimal] $Brightness = 0,
@@ -128,7 +134,7 @@ function Invoke-ColorCorrectVideo {
         [ValidateRange(0.1, 10)] [decimal] $Gamma = 1,
         [switch] $UseLibX265,
         [int] $ConstantRateFactor = 23
-    )
+    )[string]
 
     $SourceExtension = [Path]::GetExtension($Source)
     if ([String]::IsNullOrEmpty($Destination)) {
@@ -137,6 +143,7 @@ function Invoke-ColorCorrectVideo {
     if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
         $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
     }
+    $Destination = [Path]::Combine([Path]::GetDirectoryName($Source), $Destination)
 
     ffmpeg -y `
         -threads 4 `
@@ -147,13 +154,15 @@ function Invoke-ColorCorrectVideo {
         -vf eq=contrast=$($Contrast):brightness=$($Brightness):saturation=$($Saturation):gamma=$($Gamma) `
         -c:a copy `
         $Destination
+
+    Return $Destination
 }
 
 function Invoke-MuteVideo {
     param (
-        [Parameter(Mandatory=$true)] [string] $Source,
+        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = ""
-    )
+    )[string]
 
     $SourceExtension = [Path]::GetExtension($Source)
     if ([String]::IsNullOrEmpty($Destination)) {
@@ -162,17 +171,20 @@ function Invoke-MuteVideo {
     if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
         $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
     }
+    $Destination = [Path]::Combine([Path]::GetDirectoryName($Source), $Destination)
 
     ffmpeg -y `
         -threads 4 `
         -i $Source `
         -c copy -an `
         $Destination
+
+    Return $Destination
 }
 
 function Invoke-ConvertVideoToGif {
     param (
-        [Parameter(Mandatory=$true)] [string] $Source,
+        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = "",
         [int] $Start = 0,
         [Parameter(Mandatory=$true)] [int] $Length,
@@ -187,6 +199,7 @@ function Invoke-ConvertVideoToGif {
     if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
         $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
     }
+    $Destination = [Path]::Combine([Path]::GetDirectoryName($Source), $Destination)
 
     ffmpeg -y `
         -ss $Start `
@@ -200,7 +213,7 @@ function Invoke-ConvertVideoToGif {
 function Get-VideoLength {
     param (
         [Parameter(Mandatory=$true)] [string] $Source
-    )
+    )[decimal]
 
     Return (ffprobe -v error `
                 -select_streams v:0 -show_entries stream=duration `
