@@ -197,8 +197,20 @@ function Invoke-ConvertVideoToGif {
         $Destination
 }
 
+function Get-VideoLength {
+    param (
+        [Parameter(Mandatory=$true)] [string] $Source
+    )
+
+    Return (ffprobe -v error `
+                -select_streams v:0 -show_entries stream=duration `
+                -of default=noprint_wrappers=1:nokey=1 `
+                $Source)
+}
+
 Export-ModuleMember Invoke-StabilizeVideo
 Export-ModuleMember Invoke-ScaleVideo
 Export-ModuleMember Invoke-ColorCorrectVideo
 Export-ModuleMember Invoke-MuteVideo
 Export-ModuleMember Invoke-ConvertVideoToGif
+Export-ModuleMember Get-VideoLength
