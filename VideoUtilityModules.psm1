@@ -221,9 +221,39 @@ function Get-VideoLength {
                 $Source)
 }
 
+function Invoke-CutVideo {
+    param (
+        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
+        [string] $Destination = "",
+        [number] $Start = 0,
+        [Parameter(Mandatory=$true)] [number] $End
+    )[string]
+
+    $StartTime = [System.String]::Format([System.TimeSpan]::FromSeconds($Start)).ToString()
+    $EndTime = [System.String]::Format([System.TimeSpan]::FromSeconds($End)).ToString()
+
+    $SourceExtension = [Path]::GetExtension($Source)
+    if ([String]::IsNullOrEmpty($Destination)) {
+        $Destination = "$([Path]::GetFileNameWithoutExtension($Source))_Cut$($SourceExtension)"
+    }
+    if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
+        $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
+    }
+    $Destination = [Path]::Combine([Path]::GetDirectoryName($Source), $Destination)
+
+    ffmpeg -ss $StartTime `
+        -i $Source `
+        -to $EndTime `
+        -c copy `
+        $Destination
+
+    Return $Destination
+}
+
 Export-ModuleMember Invoke-StabilizeVideo
 Export-ModuleMember Invoke-ScaleVideo
 Export-ModuleMember Invoke-ColorCorrectVideo
 Export-ModuleMember Invoke-MuteVideo
 Export-ModuleMember Invoke-ConvertVideoToGif
 Export-ModuleMember Get-VideoLength
+Export-ModuleMember Invoke-CutVideo
