@@ -1,7 +1,7 @@
 using namespace System.IO
 function Invoke-StabilizeVideo {
     param(
-        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = "",
         [string] $TransformFile = "",
         [int] $Scale = 0,
@@ -49,7 +49,8 @@ function Invoke-StabilizeVideo {
                 -acodec copy `
                 -preset slow `
                 $Destination
-        } else {
+        }
+        else {
             ffmpeg -y `
                 -vsync 0 `
                 -hwaccel cuda `
@@ -67,7 +68,7 @@ function Invoke-StabilizeVideo {
                 $Destination
         }
 
-        if(-not $SkipTransform) {
+        if (-not $SkipTransform) {
             Remove-Item $TransformFile
         }
     }
@@ -77,7 +78,7 @@ function Invoke-StabilizeVideo {
 
 function Invoke-ScaleVideo {
     param (
-        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = "",
         [int] $Scale = 720,
         [int] $ConstantRateFactor = 24,
@@ -105,7 +106,8 @@ function Invoke-ScaleVideo {
             -preset slow `
             -crf $ConstantRateFactor `
             $Destination
-    } else {
+    }
+    else {
         ffmpeg -y `
             -vsync 0 `
             -hwaccel cuda `
@@ -126,7 +128,7 @@ function Invoke-ScaleVideo {
 
 function Invoke-ColorCorrectVideo {
     param (
-        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = "",
         [ValidateRange(-1000, 1000)] [int] $Contrast = 1,
         [ValidateRange(-1, 1)] [decimal] $Brightness = 0,
@@ -160,7 +162,7 @@ function Invoke-ColorCorrectVideo {
 
 function Invoke-MuteVideo {
     param (
-        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = ""
     )[string]
 
@@ -184,10 +186,10 @@ function Invoke-MuteVideo {
 
 function Invoke-ConvertVideoToGif {
     param (
-        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = "",
         [int] $Start = 0,
-        [Parameter(Mandatory=$true)] [int] $Length,
+        [Parameter(Mandatory = $true)] [int] $Length,
         [int] $Fps = 15,
         [int] $Scale = -1
     )
@@ -212,21 +214,21 @@ function Invoke-ConvertVideoToGif {
 
 function Get-VideoLength {
     param (
-        [Parameter(Mandatory=$true)] [string] $Source
+        [Parameter(Mandatory = $true)] [string] $Source
     )[decimal]
 
     Return (ffprobe -v error `
-                -select_streams v:0 -show_entries stream=duration `
-                -of default=noprint_wrappers=1:nokey=1 `
-                $Source)
+            -select_streams v:0 -show_entries stream=duration `
+            -of default=noprint_wrappers=1:nokey=1 `
+            $Source)
 }
 
 function Invoke-CutVideo {
     param (
-        [Parameter(Mandatory=$true, ValueFromPipeline = $true)] [string] $Source,
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = "",
         [number] $Start = 0,
-        [Parameter(Mandatory=$true)] [number] $End
+        [Parameter(Mandatory = $true)] [number] $End
     )[string]
 
     $StartTime = [System.String]::Format([System.TimeSpan]::FromSeconds($Start)).ToString()
@@ -250,6 +252,28 @@ function Invoke-CutVideo {
     Return $Destination
 }
 
+function Invoke-ReverseVideo {
+    param (
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true)] [string] $Source,
+        [string] $Destination = ""
+    )[string]
+
+    $SourceExtension = [Path]::GetExtension($Source)
+    if ([String]::IsNullOrEmpty($Destination)) {
+        $Destination = "$([Path]::GetFileNameWithoutExtension($Source))_Reversed$($SourceExtension)"
+    }
+    if ([String]::IsNullOrEmpty([Path]::GetExtension($Destination))) {
+        $Destination = [Path]::ChangeExtension($Destination, $SourceExtension)
+    }
+    $Destination = [Path]::Combine([Path]::GetDirectoryName($Source), $Destination)
+
+    ffmpeg -i $Source `
+        -vf reverse `
+        $Destination
+
+    Return $Destination
+}
+
 Export-ModuleMember Invoke-StabilizeVideo
 Export-ModuleMember Invoke-ScaleVideo
 Export-ModuleMember Invoke-ColorCorrectVideo
@@ -257,3 +281,4 @@ Export-ModuleMember Invoke-MuteVideo
 Export-ModuleMember Invoke-ConvertVideoToGif
 Export-ModuleMember Get-VideoLength
 Export-ModuleMember Invoke-CutVideo
+Export-ModuleMember Invoke-ReverseVideo
