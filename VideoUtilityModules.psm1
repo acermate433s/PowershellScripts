@@ -10,9 +10,9 @@ function Invoke-StabilizeVideo {
         [int] $StepSize = 32,
         [int] $Shakiness = 10,
         [int] $Accuracy = 15,
-        [switch] $UseCuda,
-        [int] $CudaLookAhead = 20,
-        [switch] $CudaUseTemporalAq,
+        [ParameterSetName("Cuda")][switch] $UseCuda,
+        [ParameterSetName("Cuda")][int] $CudaLookAhead = 20,
+        [ParameterSetName("Cuda")][switch] $CudaUseTemporalAq,
         [switch] $UseLibX265,
         [int] $ConstantRateFactor = 23
     )[string]
@@ -82,9 +82,9 @@ function Invoke-ScaleVideo {
         [string] $Destination = "",
         [int] $Scale = 720,
         [int] $ConstantRateFactor = 24,
-        [switch] $UseCuda,
-        [int] $CudaLookAhead = 20,
-        [switch] $CudaUseTemporalAq,
+        [ParameterSetName("Cuda")][switch] $UseCuda,
+        [ParameterSetName("Cuda")][int] $CudaLookAhead = 20,
+        [ParameterSetName("Cuda")][switch] $CudaUseTemporalAq,
         [switch] $UseLibX265
     )[string]
 
