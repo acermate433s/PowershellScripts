@@ -10,9 +10,9 @@ function Invoke-StabilizeVideo {
         [int] $StepSize = 32,
         [int] $Shakiness = 10,
         [int] $Accuracy = 15,
-        [ParameterSetName("Cuda")][switch] $UseCuda,
-        [ParameterSetName("Cuda")][int] $CudaLookAhead = 20,
-        [ParameterSetName("Cuda")][switch] $CudaUseTemporalAq,
+        [Parameter(ParameterSetName = "Cuda")][switch] $UseCuda,
+        [Parameter(ParameterSetName = "Cuda")][int] $CudaLookAhead = 20,
+        [Parameter(ParameterSetName = "Cuda")][switch] $CudaUseTemporalAq,
         [switch] $UseLibX265,
         [int] $ConstantRateFactor = 23
     )[string]
@@ -82,9 +82,9 @@ function Invoke-ScaleVideo {
         [string] $Destination = "",
         [int] $Scale = 720,
         [int] $ConstantRateFactor = 24,
-        [ParameterSetName("Cuda")][switch] $UseCuda,
-        [ParameterSetName("Cuda")][int] $CudaLookAhead = 20,
-        [ParameterSetName("Cuda")][switch] $CudaUseTemporalAq,
+        [Parameter(ParameterSetName = "Cuda")][switch] $UseCuda,
+        [Parameter(ParameterSetName = "Cuda")][int] $CudaLookAhead = 20,
+        [Parameter(ParameterSetName = "Cuda")][switch] $CudaUseTemporalAq,
         [switch] $UseLibX265
     )[string]
 
@@ -274,6 +274,23 @@ function Invoke-ReverseVideo {
     Return $Destination
 }
 
+function Invoke-CreateTimelapse {
+    param(
+        [int] $FrameRate = 24,
+        [string] $Destination = "Timelapse.mp4",
+        [string] $Pattern = "FHD%04d.JPG",
+        [ValidateSet("1920x1080", "1280x720", "2560x1440", "854x480")]
+        [string] $Resolution = "1920x1080",
+        [switch] $UseLibX265
+    )[string]
+
+    ffmpeg -r $FrameRate `
+        -i $Pattern `
+        -s $Resolution `
+        -vcodec $($UseLibX265 ? "libx265" : "libx264") `
+        $Destination
+}
+
 Export-ModuleMember Invoke-StabilizeVideo
 Export-ModuleMember Invoke-ScaleVideo
 Export-ModuleMember Invoke-ColorCorrectVideo
@@ -282,3 +299,4 @@ Export-ModuleMember Invoke-ConvertVideoToGif
 Export-ModuleMember Get-VideoLength
 Export-ModuleMember Invoke-CutVideo
 Export-ModuleMember Invoke-ReverseVideo
+Export-ModuleMember Invoke-CreateTimelapse
