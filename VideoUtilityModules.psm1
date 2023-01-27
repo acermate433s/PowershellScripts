@@ -178,7 +178,8 @@ function Invoke-MuteVideo {
     ffmpeg -y `
         -threads 4 `
         -i $Source `
-        -c copy -an `
+        -c copy `
+        -an `
         $Destination
 
     Return $Destination
@@ -227,8 +228,8 @@ function Invoke-CutVideo {
     param (
         [Parameter(Mandatory = $true, ValueFromPipeline = $true)] [string] $Source,
         [string] $Destination = "",
-        [number] $Start = 0,
-        [Parameter(Mandatory = $true)] [number] $End
+        [int] $Start = 0,
+        [Parameter(Mandatory = $true)] [int] $End
     )[string]
 
     $StartTime = [System.String]::Format([System.TimeSpan]::FromSeconds($Start)).ToString()
@@ -269,6 +270,7 @@ function Invoke-ReverseVideo {
 
     ffmpeg -i $Source `
         -vf reverse `
+        -c copy `
         $Destination
 
     Return $Destination
@@ -277,16 +279,19 @@ function Invoke-ReverseVideo {
 function Invoke-CreateTimelapse {
     param(
         [int] $FrameRate = 24,
+        [ValidateRange(0, 51)] [int] $Compression = 17,
         [string] $Destination = "Timelapse.mp4",
-        [string] $Pattern = "FHD%04d.JPG",
-        [ValidateSet("1920x1080", "1280x720", "2560x1440", "854x480")]
-        [string] $Resolution = "1920x1080",
+        [int] $StartNumber = 0,
+        [string] $Pattern = "FHD%d.JPG",
+        [ValidateSet("1920x1080", "1280x720", "2560x1440", "854x480")][string] $Resolution = "1920x1080",
         [switch] $UseLibX265
     )[string]
 
     ffmpeg -r $FrameRate `
+        -start_number $StartNumber `
         -i $Pattern `
         -s $Resolution `
+        -crf $Compression `
         -vcodec $($UseLibX265 ? "libx265" : "libx264") `
         $Destination
 }
