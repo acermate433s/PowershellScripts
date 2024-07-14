@@ -296,6 +296,33 @@ function Invoke-CreateTimelapse {
         $Destination
 }
 
+function Rename-DashcamVideos {
+    [CmdletBinding()]
+    param()
+
+    $LookUp = @{}
+
+    Get-ChildItem *.mp4
+    | Select-Object @{ Label = "Original"; Expression = { $_.Name } }, @{ Label = "Filename"; Expression = { "$($_.CreationTime.ToString("yyyy-MM-dd"))-Front" } }
+    | Group-Object -Property Filename
+    | Select-Object Group 
+    | ForEach-Object {
+        $_.Group | ForEach-Object {
+            $Original = $_.Original
+            $Key = $_.Filename
+            If ($LookUp.ContainsKey($Key)) {
+                $LookUp[$Key]++
+            }
+            Else {
+                $LookUp.Add($Key, 1)
+            }
+
+            $Extension = [System.IO.Path]::GetExtension($Original)
+            Copy-Item -Path $Original -Destination ([System.IO.Path]::ChangeExtension($("$Key-$(($LookUp[$Key]).ToString('00'))"), $Extension))
+        }
+    }
+}
+
 Export-ModuleMember Invoke-StabilizeVideo
 Export-ModuleMember Invoke-ScaleVideo
 Export-ModuleMember Invoke-ColorCorrectVideo
@@ -305,3 +332,4 @@ Export-ModuleMember Get-VideoLength
 Export-ModuleMember Invoke-CutVideo
 Export-ModuleMember Invoke-ReverseVideo
 Export-ModuleMember Invoke-CreateTimelapse
+Export-ModuleMember Rename-DashcamVideos
