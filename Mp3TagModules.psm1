@@ -6,4 +6,15 @@ function Install-TagLibSharp {
     return [System.Reflection.Assembly]::LoadFrom($TagLibDllPath)    
 }
 
+function Test-TagLib {
+    try {
+        [System.Reflection.Assembly]::GetAssembly([TagLib.Tag]) | Out-Null
+        return $true
+    } 
+    catch {
+        return $false
+    }
+}
+
 Export-ModuleMember Install-TagLibSharp 
+Export-ModuleMember Test-TagLib
