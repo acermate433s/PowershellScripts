@@ -323,6 +323,29 @@ function Rename-DashcamVideos {
     }
 }
 
+function Join-Videos {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true)] [string[]]$Videos,
+        [string]$Destination = "Combined.mp4"
+    )[string]
+
+    $Filelists = [Path]::ChangeExtension($Destination, ".txt")
+    $Videos | ForEach-Object { "file '$_'" } | Out-File $Filelists
+
+    try {
+        ffmpeg -safe 0 `
+            -f concat `
+            -i $Filelists -c copy `
+            $Destination
+    }
+    finally {
+        Remove-Item $Filelists
+    }
+
+    Return $Destination
+}
+
 Export-ModuleMember Invoke-StabilizeVideo
 Export-ModuleMember Invoke-ScaleVideo
 Export-ModuleMember Invoke-ColorCorrectVideo
@@ -333,3 +356,4 @@ Export-ModuleMember Invoke-CutVideo
 Export-ModuleMember Invoke-ReverseVideo
 Export-ModuleMember Invoke-CreateTimelapse
 Export-ModuleMember Rename-DashcamVideos
+Export-ModuleMember Join-Videos
